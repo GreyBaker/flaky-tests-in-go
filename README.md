@@ -1,37 +1,50 @@
 # An Analysis of Flaky Tests in Popular Go Projects
 
-This repository holds scripts, data, and presentations regarding the work "An Analysis of Flaky Tests in Popular Go Projects".
+This bundle holds scripts, data, and presentations for the work
+“An Analysis of Flaky Tests in Popular Open-Source Go Projects”.
+Commands below are run from this directory.
 
 ## Building the Database
 
-Run `python initial_search.py` to generate `pre-candidates.csv`. 
+Run `python initial_search.py` to generate `pre-candidates.csv` beside the script. This performs live GitHub searches and overwrites the output file. Authentication can be supplied through `GITHUB_TOKEN` or `GH_TOKEN`. 
 
-Run `SELECT a.URL + " ", a.repository, a.title, a['closed at'] ORDER BY a.repository, a['closed at'] DESC` where `pre-candidates` is table `a` and rename column 1 to 'URL' to replicate transformation into the `no-description-pre-candidates.csv` verison. In this version, items which are inspected and found to be closed unsuccessfully are removed for better review later. 
+In the full database workflow, load `pre-candidates.csv` as table `a` in the query tool and run:
 
-For both of those, interpretation follows that URL refers to the GitHub URL source of the entry, which effectively is the primary key. Within that we identify the repository related, the title of the item as given by the GitHub entry, and timestamps regarding its closure in ISO8601 format. `pre-candidates.csv` also carries a copy of the description of the entry as present on GitHub.
+```sql
+SELECT a.URL + " ", a.repository, a.title, a['closed at'] ORDER BY a.repository, a['closed at'] DESC
+```
 
-`candidates.csv` instead carries the repository and title as primary, then offers potentially both of issue URL and code URL, then the closed at time. Manual modification is then made to separate code and issue URLs, to combine items, and to reorder into repository primacy order. 
+Rename the first output column to `URL` and save as
+`no-description-pre-candidates.csv`. Entries found during manual inspection to have closed unsuccessfully are removed from this review version.
 
-`categorization.csv` also carries information regarding the various categorizations employed in the course of the project. The flake and nature categorizations largely refer to the table in [Understanding Flaky Tests: The Developer’s Perspective](https://arxiv.org/pdf/1907.01466v1).
+Both tables record the GitHub URL, repository, title, and closure timestamp in ISO 8601 format. The URL identifies the GitHub entry; the query's trailing space is formatting. `pre-candidates.csv` also carries the entry's GitHub description.
+
+`candidates.csv` begins with repository and title, followed by separate pull-request/commit and issue URLs, then the closure timestamp. Manual review separates URLs, combines overlapping entries, and orders records by repository.
+
+`categorization.csv` records the reviewed test groups and their categorizations.
 
 ## Database Processing
 
-Information and scripts pertaining to replications of flakiness can be found in `replication/` 
+Findings are summarized in `data/categorization.csv`. `data/occurrence_by_root_cause.csv` contains 27 target/event estimates across the 22 groups listed in `reproduction/verified_tests.txt`. Some groups contribute more than one estimate due to different estimatable criteria.
 
-Categorization findings can be seen summarized in `categorization.csv`.
+The following commands can help generate the figures:
+```bash
+python figure_scripts/fix_lines_by_root.py
+python figure_scripts/line_count_vs_fix_size.py
+python figure_scripts/blame_time_cdf.py
+python figure_scripts/occurrence_by_root_cause.py
+```
 
 ## Reproduction
 
-Scripts share `_runner.py`. Example usage:
-```sh
+Scripts in `reproduction/` share `_runner.py`. Example usage:
+
+```bash
 python reproduction/caddy/TestGetEmail/run.py --runs 500 --seconds 3600
 ```
 
-Exit codes: 0 passed, 1 subject failure, 2 setup error, 124 outer cutoff—not a reproduced timeout.
+Exit codes: 0 passed, 1 subject failure, 2 setup error, and 124 timeout.
 
-Requires Python 3.10+, Docker, Git, Go, upstream build tools and the platform specified in their script.
+Runners require Python 3.10+, Docker/BuildKit, and the case-specific native Git, Go, upstream build tools, and platform specified in their script.
 
-Service cases need disposable infrastructure:
-- Ollama: a daemon built from the pinned revision at `OLLAMA_HOST`, with `llama3.2:1b`.
-- Kubernetes probes: a real cluster selected by `KUBECONFIG`.
-- Moby/Memos: a private Unix-socket daemon in `DOCKER_HOST`. Moby also needs matching runtime tools, fixtures and `DOCKER_INTEGRATION_DAEMON_DEST`.
+`python reproduction/verify.py` previews the queue in `reproduction/verified_tests.txt` without executing subjects. After separate execution authorization, add `--execute --output NEW_DIRECTORY` to collect each group sequentially for 30 minutes after setup.
