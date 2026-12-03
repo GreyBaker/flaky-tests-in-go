@@ -1,3 +1,4 @@
+# Image SHA-256 pins identify Docker images.
 FROM golang:1.20.3-bullseye@sha256:595c9af0430dd84bad33020e7e9e328af4bd1a1aabd46a03b5bf6f252cdbecf3 AS historical_go
 FROM golang:1.24.0-bookworm@sha256:b970e6d47c09fdd34179acef5c4fecaf6410f0b597a759733b3cbea04b4e604a
 COPY --from=historical_go /usr/local/go /opt/go120

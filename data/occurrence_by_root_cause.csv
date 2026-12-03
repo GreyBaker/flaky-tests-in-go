@@ -1,0 +1,28 @@
+repository,target,label,root_cause,collection,unit,failures,total,rate_percent,confidence,lower,upper,half_width_pp
+gohugoio/hugo,TestServerPathEncodingIssues,,Async Wait,2026-11-24 queue,two-child parent executions,3711,3713,99.94613520064638,0.95,0.9980380188086552,0.9998522708613321,0.09071260263384219
+syncthing/syncthing,TestRecvOnlyRemoteUndoChanges,,Async Wait,2026-12-02 recovery,target repetitions,35,27920,0.12535816618911175,0.95,0.0009015447707047847,0.0017428427835501756,0.04206490064226954
+jesseduffield/lazygit,TestIntegration/stash/rename,,Async Wait,2026-11-24 queue,isolated CLI outcomes,613,1303,47.04528012279356,0.95,0.44347831860307085,0.49760099175988204,2.70613365784056
+jesseduffield/lazygit,TestIntegration/patch_building/apply_in_reverse_with_conflict,,Async Wait,2026-11-24 queue,isolated CLI outcomes,12,1818,0.6600660066006601,0.95,0.0037798866940351714,0.01150215592602702,0.3861134615995924
+netdata/netdata,TestPreparedStoreOperationQuarantinesFailedUntakenMutationRelease,,Async Wait,2026-11-24 queue,target repetitions,121,375800,0.03219797764768494,0.95,0.00026950015612633104,0.0003846747928746429,0.0057587318374155904
+moby/moby,TestNetworkDBGarbageCollection,,Async Wait,2026-11-24 queue,paused target processes,22,32,68.75,0.95,0.5143332169904459,0.8204745836639026,15.307068333672834
+ethereum/go-ethereum,TestTracingBatchHTTPEmpty,Empty,Async Wait,2026-11-24 queue,target repetitions,293,11436,2.5620846449807626,0.95,0.022880427623269046,0.028679855003366183,0.28997136900485687
+ethereum/go-ethereum,TestTracingBatchHTTPTooLarge,TooLarge,Async Wait,2026-11-24 queue,target repetitions,471,11436,4.118572927597062,0.95,0.037695053141209696,0.04498454187113226,0.364474436496128
+ethereum/go-ethereum,TestTracingHTTPTimeout,Timeout,Async Wait,2026-11-24 queue,target repetitions,116,11435,1.014429383471797,0.95,0.008465102729990674,0.012152497371358099,0.18436973206837123
+ethereum/go-ethereum,TestProcessVerkle,,Async Wait,2026-11-24 queue,target processes,0,3439,0.0,0.95,0,0.0011157815039237883,0.05578907519618941
+ollama/ollama,TestGGUFMetadataNotPublishedAfterDelete,,Concurrency,2026-11-24 queue,target repetitions,6459,9350,69.08021390374331,0.95,0.6813575812793836,0.7000899786036597,0.9366198662138068
+jesseduffield/lazygit,diff/diff_commits,diff_commits,Concurrency,2026-11-24 queue,isolated CLI outcomes,9,524,1.717557251908397,0.95,0.009061927583410116,0.0323168964094843,1.162748441303709
+jesseduffield/lazygit,diff/diff,diff,Concurrency,2026-11-24 queue,isolated CLI outcomes,12,524,2.2900763358778624,0.95,0.013147825379259738,0.03959804813150549,1.3225111376122876
+jesseduffield/lazygit,TestNewCmdTaskInstantStop,,Concurrency,2026-11-24 queue,target repetitions,105,55121,0.19049001288075326,0.95,0.001573963509704323,0.0023052577843911486,0.03656471373434128
+rclone/rclone,TestRenewal,,Concurrency,2026-11-24 queue,1000-repeat process invocations,2711,2715,99.85267034990792,0.95,0.9962177481589783,0.9994269192480613,0.16045855445414486
+etcd-io/etcd,TestEmbedEtcdStopDuringBootstrapping,,Concurrency,2026-11-24 queue,target executions,7,433,1.6166281755196306,0.95,0.007852529911213645,0.03298942421296514,1.2568447150875748
+etcd-io/etcd,TestEnableAuth,,Network,2026-11-24 queue,worker target outcomes,1620,3239,50.01543686322939,0.95,0.48294520234141886,0.5173631691940689,1.7208983426325006
+traefik/traefik,TestBalancer,Balancer,Randomness,2026-11-24 queue,target repetitions,562,67100,0.8375558867362145,0.95,0.007713595755367605,0.009093809518335112,0.06901068814837542
+traefik/traefik,TestBalancerDownThenUp,DownThenUp,Randomness,2026-11-24 queue,target repetitions,2444,67100,3.6423248882265273,0.95,0.03503209139088679,0.037867482649485355,0.14176956292992807
+traefik/traefik,TestBalancerPropagate,Propagate,Randomness,2026-11-24 queue,target repetitions,9300,67100,13.859910581222056,0.95,0.13600540174305722,0.14123418774061233,0.2614392998777553
+rclone/rclone,TestPool/canFail/GetPut,,Randomness,2026-11-24 queue,fresh GetPut processes,1,322,0.3105590062111801,0.95,0.0005484234204456481,0.017378880372742295,0.8415228476148324
+ethereum/go-ethereum,TestTracingWithOverrides,,Randomness,2026-11-24 queue,complete tracing targets,841,238343,0.3528528213540989,0.95,0.003298343017198097,0.0037747167661930643,0.02381868744974837
+caddyserver/caddy,TestGetEmail,,Time,2026-12-02 recovery,fresh target processes,29,3676,0.7889009793253536,0.95,0.005498524221014072,0.011306944034271283,0.2904209906628606
+ethereum/go-ethereum,TestAuthEndpoints,,Time,2026-11-24 queue,complete auth tables,64,195921,0.032666227714231756,0.95,0.00025584481723374305,0.00041707372560659636,0.008061445418642664
+kubernetes/kubernetes,TestOpenAPIV2LazyBuild/gate_enabled,,Too Restrictive Range,2026-11-24 queue,gate_enabled child executions,0,144,0.0,0.95,0,0.025983637143036732,1.2991818571518368
+ollama/ollama,TestOlmo3Renderer/tool_call_with_multiple_arguments,,Unordered Collections,2026-11-24 queue,affected-child executions,45683,364100,12.546827794561931,0.95,0.12439627681747592,0.12654818202903803,0.10759526057810487
+traefik/traefik,TestIngressEndpointPublishedService/Published_Service_NodePort#01,,Unordered Collections,2026-11-24 queue,affected-child executions,502,3920,12.806122448979593,0.95,0.1179635304028879,0.13888717811773613,1.0461823857424115

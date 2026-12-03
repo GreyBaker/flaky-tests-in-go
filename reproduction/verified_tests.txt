@@ -1,0 +1,22 @@
+reproduction/ollama/TestGGUFMetadataNotPublishedAfterDelete/run.py
+reproduction/ollama/TestOlmo3Renderer_tool_call_with_multiple_arguments/run.py
+reproduction/kubernetes/TestOpenAPIV2LazyBuild_gate_enabled/run.py
+reproduction/hugo/TestServerPathEncodingIssues_Unicode_paths/run.py
+reproduction/syncthing/TestRecvOnlyRemoteUndoChanges/run.py
+reproduction/lazygit/diff_diff_commits/run.py
+reproduction/lazygit/TestNewCmdTaskInstantStop/run.py
+reproduction/lazygit/TestIntegration_stash_rename/run.py
+reproduction/lazygit/TestIntegration_patch_building_apply_in_reverse_with_conflict/run.py
+reproduction/netdata/TestPreparedStoreOperationQuarantinesFailedUntakenMutationRelease/run.py
+reproduction/caddy/TestGetEmail/run.py
+reproduction/moby/TestNetworkDBGarbageCollection/run.py
+reproduction/traefik/TestIngressEndpointPublishedService_Published_Service_NodePort#01/run.py
+reproduction/traefik/hrw_ TestBalancer; TestBalancerDownThenUp; TestBalancerPropagate/run.py
+reproduction/rclone/TestPool_canFail_GetPut (H2 intrinsic retry timeout only)/run.py
+reproduction/rclone/TestRenewal (replaced by TestRenewalInTimeLimit)/run.py
+reproduction/etcd/TestEnableAuth/run.py
+reproduction/etcd/TestEmbedEtcdStopDuringBootstrapping/run.py
+reproduction/go-ethereum/TestAuthEndpoints_ws_too_new; TestAuthEndpoints_http_too_new/run.py
+reproduction/go-ethereum/TestTracingWithOverrides (BLOCKHASH deployment case)/run.py
+reproduction/go-ethereum/TestTracingBatchHTTPEmpty; TestTracingBatchHTTPTooLarge; TestTracingHTTPTimeout/run.py
+reproduction/go-ethereum/TestProcessVerkle/run.py

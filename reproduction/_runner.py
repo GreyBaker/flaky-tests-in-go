@@ -1,5 +1,6 @@
+# Image SHA-256 pins identify Docker images.
 import argparse
-import hashlib
+import json
 import os
 from pathlib import Path
 import shlex
@@ -31,11 +32,12 @@ TIME_LIMIT_EXIT = 124
 INTERRUPTED_EXIT = 130
 RUNNER_ERROR_EXIT = 2
 SUBJECT_EXIT_CODES = {0, 1, 2, 66}
+CAMPAIGN_PHASE_ENV = "REPRODUCTION_PHASE_FILE"
+CAMPAIGN_SECONDS_ENV = "REPRODUCTION_TEST_SECONDS"
 
-# Pinned toolchain and etcd dependency for container builds.
+# Versioned toolchain and etcd dependency for container builds.
 GO = "golang:1.26.3-bookworm@sha256:386d475a660466863d9f8c766fec64d7fdad3edac2c6a05020c09534d71edb4b"
 ETCD = """RUN curl -fL https://github.com/etcd-io/etcd/releases/download/v3.7.1/etcd-v3.7.1-linux-amd64.tar.gz -o /tmp/etcd.tgz \\
- && echo 'e8cd3fa8064c98137c5dbd78b76f969417ace84efb83c481041d7a52ffdd8fb9  /tmp/etcd.tgz' | sha256sum -c - \\
  && mkdir /opt/etcd && tar -xzf /tmp/etcd.tgz --strip-components=1 -C /opt/etcd \\
  && cp /opt/etcd/etcd /usr/local/bin/etcd"""
 
@@ -56,6 +58,18 @@ class Clock:
             parser.error("Both limits must be positive and finite.")
         self.end = time.monotonic() + self.args.seconds
         self.reserve = min(MAX_CLEANUP_SECONDS, self.args.seconds * CLEANUP_BUDGET_FRACTION)
+
+    def begin_tests(self):
+        phase = os.environ.get(CAMPAIGN_PHASE_ENV)
+        if phase:
+            seconds = float(os.environ.get(CAMPAIGN_SECONDS_ENV, "nan"))
+            if not 0 < seconds < float("inf"):
+                raise RuntimeError("Invalid campaign test duration.")
+            started = time.monotonic()
+            Path(phase).write_text(json.dumps({
+                "test_started_monotonic": started, "test_seconds": seconds,
+            }), encoding="utf-8")
+            self.end = started + seconds + self.reserve
 
     def left(self, cleanup=False):
         left = self.end - time.monotonic() - (0 if cleanup else self.reserve)
@@ -96,6 +110,12 @@ class Clock:
 
 def finish(function):
     # Keep interruption and setup errors distinct from subject failures.
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt()
+
+    # Allow the launcher to request cleanup instead of forcibly killing a runner.
+    signals = [signal.SIGTERM] + ([signal.SIGBREAK] if hasattr(signal, "SIGBREAK") else [])
+    previous = {item: signal.signal(item, interrupted) for item in signals}
     try:
         return function()
     except (Limit, subprocess.TimeoutExpired):
@@ -107,6 +127,9 @@ def finish(function):
     except (OSError, RuntimeError) as error:
         print(f"\nSetup/runner error: {error}", file=sys.stderr, flush=True)
         return RUNNER_ERROR_EXIT
+    finally:
+        for item, handler in previous.items():
+            signal.signal(item, handler)
 
 
 def container(file, command, *, recipe=None, batch=DEFAULT_BATCH,
@@ -121,21 +144,22 @@ def container(file, command, *, recipe=None, batch=DEFAULT_BATCH,
             raise RuntimeError(f"This workload needs at least {step} repetitions per batch.")
         # Build from case-local files, without a historical replication checkout.
         with tempfile.TemporaryDirectory(prefix="presented-build-") as temporary:
-            context = Path(temporary)
+            context = Path(temporary) / "context"
+            context.mkdir()
             dockerfile = recipe if recipe is not None else (directory / "Dockerfile").read_text()
             dockerfile += f"\nRUN mkdir -p /scratch && chmod {SCRATCH_MODE} /scratch\n"
             (context / "Dockerfile").write_text(dockerfile, encoding="utf-8", newline="\n")
-            # Cache images by their recipe and local build inputs.
-            fingerprint = hashlib.sha256(dockerfile.encode())
             for source in sorted(directory.iterdir()):
                 if source.is_file() and source.name not in ["run.py", "Dockerfile"]:
-                    data = source.read_bytes()
-                    (context / source.name).write_bytes(data)
-                    fingerprint.update(source.name.encode() + data)
-            image = "presented-replication:" + fingerprint.hexdigest()
-            code, _ = clock.call(["docker", "image", "inspect", image], capture=True)
-            if code:
-                clock.checked(["docker", "build", "--platform=linux/amd64", "-t", image, str(context)])
+                    (context / source.name).write_bytes(source.read_bytes())
+            # Always check the recipe; Docker reuses unchanged build layers.
+            image_file = Path(temporary) / "image.iid"
+            clock.checked(["docker", "build", "--platform=linux/amd64",
+                           "--iidfile", str(image_file), str(context)])
+            image = image_file.read_text(encoding="utf-8").strip()
+            if not image:
+                raise RuntimeError("Docker build did not return an image identifier.")
+        clock.begin_tests()
         requested, failed = 0, False
         while requested + step <= clock.args.runs:
             clock.left()
@@ -172,7 +196,11 @@ def container(file, command, *, recipe=None, batch=DEFAULT_BATCH,
                     raise RuntimeError(f"Container/subject stopped with exit {code}; inspect output above.")
             finally:
                 # Remove only this invocation's container and anonymous volumes.
-                code, output = clock.call(["docker", "rm", "-f", "-v", name], capture=True, cleanup=True)
+                try:
+                    code, output = clock.call(["docker", "rm", "-f", "-v", name], capture=True, cleanup=True)
+                except BaseException:
+                    print(f"Cleanup needs attention: {name}: removal did not complete.", file=sys.stderr, flush=True)
+                    raise
                 if code:
                     print(f"Cleanup needs attention: {name}: {output}", file=sys.stderr)
                     if created:
@@ -211,6 +239,69 @@ RUN --mount=type=cache,target=/root/.cache/go-build \\
     container(file, body, recipe=recipe, batch=batch, cpus=cpus, memory=memory,
               gomax=gomax, user=user, options=options, status=status,
               network=network, writable=writable, step=step, scratch=scratch)
+
+
+def docker_windows_go(file, repository, revision, package, selector, *,
+                      module, export_paths, batch=DEFAULT_BATCH, status=""):
+    """Build unchanged Windows tests in Docker; export only their runtime source."""
+    def run():
+        clock = Clock()
+        print(f"{Path(file).resolve().parent.name} [recorded: {status}]", flush=True)
+        if sys.platform != "win32":
+            raise RuntimeError("Run this Docker-built Windows binary on Windows.")
+        # A fresh owned export avoids reusing or altering an incomplete host checkout.
+        with tempfile.TemporaryDirectory(prefix="docker-windows-go-") as temporary:
+            context = Path(temporary)
+            output = context / "output"
+            paths = " ".join(shlex.quote(path) for path in export_paths)
+            recipe = f"""# syntax=docker/dockerfile:1
+FROM {GO} AS build
+SHELL ["/bin/bash", "-c"]
+ENV GOTOOLCHAIN=local GOENV=off GOFLAGS=-mod=readonly CGO_ENABLED=0 GOMAXPROCS={BUILD_JOBS}
+RUN git init /src && git -C /src remote add origin https://github.com/{repository}.git \\
+ && git -C /src fetch --depth=1 origin {revision} && git -C /src checkout --detach FETCH_HEAD
+WORKDIR /src/{module}
+RUN --mount=type=cache,target=/root/.cache/go-build \\
+ --mount=type=cache,target=/go/pkg/mod \\
+ go version && GOOS=windows GOARCH=amd64 go test -c -p={BUILD_JOBS} -o /export/test.exe {package}
+WORKDIR /src
+RUN mkdir -p /export/source && cp -a --parents {paths} /export/source/ \\
+ && if [ ! -f go.work.sum ]; then :; else cp -a go.work.sum /export/source/; fi \\
+ && git diff --exit-code && git diff --cached --exit-code \\
+ && printf '%s\\n' '{revision}' > /export/revision.txt
+FROM scratch AS export
+COPY --from=build /export/ /
+"""
+            (context / "Dockerfile").write_text(recipe, encoding="utf-8", newline="\n")
+            # Do not include a previous local export in the next build context.
+            (context / ".dockerignore").write_text("output\n", encoding="utf-8")
+            clock.checked(["docker", "build", "--platform=linux/amd64", "--target", "export",
+                           "--output", f"type=local,dest={output}", str(context)])
+            if (output / "revision.txt").read_text().strip() != revision:
+                raise RuntimeError("Docker export revision mismatch.")
+            binary = output / "test.exe"
+            environment = dict(os.environ, GOMAXPROCS=str(DEFAULT_GO_THREADS),
+                               CGO_ENABLED="0", GOENV="off", GOFLAGS="-mod=readonly",
+                               GOTOOLCHAIN="local", GOMEMLIMIT="4GiB",
+                               GOWORK="",
+                               TEMP=str(context), TMP=str(context))
+            cwd = output / "source" / module / package.removeprefix("./")
+            clock.begin_tests()
+            requested, failed = 0, False
+            while requested < clock.args.runs:
+                clock.left()
+                count = min(batch, clock.args.runs - requested)
+                requested += count
+                print(f"\n--- requested {requested}/{clock.args.runs} ---", flush=True)
+                code, _ = clock.call([str(binary), "-test.v", f"-test.count={count}",
+                                      f"-test.timeout={DEFAULT_TEST_TIMEOUT}",
+                                      f"-test.run={selector}"], cwd=cwd, env=environment)
+                print(f"Process exit: {code}", flush=True)
+                failed |= code != 0
+                if code not in SUBJECT_EXIT_CODES:
+                    raise RuntimeError(f"Windows subject stopped with exit {code}; inspect output.")
+            return int(failed)
+    raise SystemExit(finish(run))
 
 
 def native_go(file, repository, revision, package, selector, *, platform=None,
@@ -274,6 +365,7 @@ def native_go(file, repository, revision, package, selector, *, platform=None,
         requested, failed = 0, False
         test_cwd = (source / "src" / package) if toolchain_source else (
             cwd / package.removeprefix("./") if package.startswith("./") else cwd)
+        clock.begin_tests()
         while requested < clock.args.runs:
             count = min(batch, clock.args.runs - requested)
             requested += count

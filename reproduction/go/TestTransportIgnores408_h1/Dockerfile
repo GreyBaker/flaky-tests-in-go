@@ -1,3 +1,4 @@
+# Image SHA-256 pins identify Docker images.
 ARG BOOTSTRAP_IMAGE=golang:1.17.13-bullseye@sha256:c10d8b1987ad5ddf7816d2f3a56e4a58b5826285dc1449edbb061b3aad25648b
 FROM ${BOOTSTRAP_IMAGE} AS bootstrap
 

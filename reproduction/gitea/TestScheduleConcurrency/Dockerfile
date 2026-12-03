@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Image SHA-256 pins identify Docker images.
 FROM golang:1.26.3-bookworm@sha256:386d475a660466863d9f8c766fec64d7fdad3edac2c6a05020c09534d71edb4b AS go
 FROM node:24-bookworm@sha256:e7add2a490bb17d97b485b8641bd88455fff7839ade0f5eba493c3508124d413
 COPY --from=go /usr/local/go /usr/local/go

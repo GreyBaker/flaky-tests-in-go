@@ -10,7 +10,11 @@ if __name__ == "__main__":
     container(__file__,
         command=f"""\
 export TERM=xterm-256color
-exec script -q -e -c 'stty rows {PTY_ROWS} cols {PTY_COLUMNS}; /opt/integration-cli cli diff/diff_commits' /dev/null
+script -q -e -c 'stty rows {PTY_ROWS} cols {PTY_COLUMNS}; /opt/integration-cli cli diff/diff_commits' /dev/null
+first=$?
+script -q -e -c 'stty rows {PTY_ROWS} cols {PTY_COLUMNS}; /opt/integration-cli cli diff/diff' /dev/null
+second=$?
+if ((first || second)); then exit 1; fi
 """,
         writable=True,
         user='0:0',

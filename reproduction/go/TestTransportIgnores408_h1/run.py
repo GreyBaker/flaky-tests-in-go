@@ -17,5 +17,5 @@ exec go test -v -count="$COUNT" -timeout={GO_PROCESS_DEADLINE} -p={PACKAGE_JOBS}
         batch=RUNS_PER_PROCESS,
         writable=True,
         network='bridge',
-        status='verified',
+        status='unverified',
     )
