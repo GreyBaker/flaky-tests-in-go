@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE.parent / "data/categorization.csv"
 DEFAULT_OUTPUT = HERE / "figures/blame_time_cdf.png"
+OUTPUT_DPI = 900
 
 
 def load_data(path):
@@ -69,7 +70,8 @@ def plot(input_path, output_path):
         if output_path.resolve() == Path(input_path).resolve():
             raise ValueError("Output must not overwrite input.")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output_path, metadata={"Title": "Blame-derived residence empirical CDF"})
+        fig.savefig(output_path, dpi=OUTPUT_DPI, facecolor="white",
+                    metadata={"Title": "Blame-derived residence empirical CDF"})
         plt.close(fig)
     return len(values), missing
 

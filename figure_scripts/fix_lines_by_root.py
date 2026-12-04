@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE.parent / "data/categorization.csv"
 DEFAULT_OUTPUT = HERE / "figures/fix_lines_by_root.png"
+OUTPUT_DPI = 900
 
 
 def load_data(path):
@@ -19,6 +20,7 @@ def load_data(path):
             raise ValueError("Input needs root cause and lines changed columns.")
         for row in reader:
             cause = row["root cause"].strip() or "Unclassified"
+            if cause == "Not Clear": continue
             groups[cause]
             if not row["lines changed"].strip():
                 missing[cause] += 1
@@ -72,7 +74,8 @@ def plot(input_path, output_path):
         if output_path.resolve() == Path(input_path).resolve():
             raise ValueError("Output must not overwrite input.")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output_path, metadata={"Title": "Fix lines by root cause"})
+        fig.savefig(output_path, dpi=OUTPUT_DPI, facecolor="white",
+                    metadata={"Title": "Fix lines by root cause"})
         plt.close(fig)
     return sum(map(len, groups.values())), sum(missing.values())
 

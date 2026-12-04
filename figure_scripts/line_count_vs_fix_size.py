@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE.parent / "data/categorization.csv"
 DEFAULT_OUTPUT = HERE / "figures/line_count_vs_fix_size.png"
+OUTPUT_DPI = 900
 COLORS = {
     "Concurrency": "#D55E00", "Async Wait": "#0072B2", "Network": "#009E73",
     "Time": "#E69F00", "Randomness": "#CC79A7", "Platform Dependency": "#56B4E9",
@@ -24,6 +25,7 @@ def load_data(path):
         if not {"root cause", "flaky area line count", "lines changed"} <= set(reader.fieldnames or []):
             raise ValueError("Input needs root cause, flaky area line count and lines changed columns.")
         for row in reader:
+            if row['root cause'].strip() == "Not Clear": continue
             pair = []
             for field in ("flaky area line count", "lines changed"):
                 value = float(row[field]) if row[field].strip() else None
@@ -77,7 +79,8 @@ def plot(input_path, output_path):
         if output_path.resolve() == Path(input_path).resolve():
             raise ValueError("Output must not overwrite input.")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output_path, metadata={"Title": "Line count versus fix size"})
+        fig.savefig(output_path, dpi=OUTPUT_DPI, facecolor="white",
+                    metadata={"Title": "Line count versus fix size"})
         plt.close(fig)
     return len(pairs), missing
 

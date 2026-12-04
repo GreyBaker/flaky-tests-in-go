@@ -9,6 +9,7 @@ from statistics import NormalDist
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE.parent / "data/occurrence_by_root_cause.csv"
 DEFAULT_OUTPUT = HERE / "figures/occurrence_by_root_cause.png"
+OUTPUT_DPI = 900
 
 
 def wilson95(failures, total):
@@ -122,7 +123,7 @@ def plot(input_path, output_path):
         if output_path.resolve() == Path(input_path).resolve():
             raise ValueError("Output must not overwrite input.")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output_path, metadata={
+        fig.savefig(output_path, dpi=OUTPUT_DPI, facecolor="white", metadata={
             "Title": "Recent per-target occurrence by root cause — Wilson95"})
         plt.close(fig)
     return sum(eligible.values()), sum(unavailable.values())
